@@ -294,7 +294,7 @@ onUnmounted(() => controller.abort());
                             </dd>
                             <dt class="text-muted">ports</dt>
                             <dd class="tabular-nums">
-                                {{ container.hostPort ?? '-' }} →
+                                {{ container.hostPort ?? '-' }} -->
                                 {{ container.containerPort ?? '-' }}
                             </dd>
                         </dl>
