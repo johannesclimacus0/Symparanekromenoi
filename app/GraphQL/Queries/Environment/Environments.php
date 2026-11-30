@@ -25,7 +25,11 @@ final readonly class Environments
         if (! $user instanceof User) {
             throw new AuthenticationException;
         }
-        $query = $this->environments->visible($user);
+        $query = $this->environments->visible($user)->with([
+            'server',
+            'project.workspace.memberships' => fn ($memberships) => $memberships->where('user_id', $user->getKey()),
+        ]);
+
         if (! Str::isUuid($args['projectId'])) {
             return $query->whereRaw('1 = 0');
         }

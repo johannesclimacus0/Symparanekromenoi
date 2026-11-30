@@ -20,8 +20,15 @@ class EnvironmentPolicy
 
         $workspace = $project->workspace;
 
-        return $workspace !== null
-            && $workspace->memberships()->where('user_id', $user->getKey())->exists();
+        if ($workspace === null) {
+            return false;
+        }
+
+        if ($workspace->relationLoaded('memberships')) {
+            return $workspace->memberships->contains('user_id', $user->getKey());
+        }
+
+        return $workspace->memberships()->where('user_id', $user->getKey())->exists();
     }
 
     public function requestDeploymentDryRun(User $user, Environment $environment): bool
