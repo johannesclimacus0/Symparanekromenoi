@@ -16,7 +16,7 @@ query BrowseProjects($id: ID!, $after: String) {
 }
 
 query BrowseServers($id: ID!, $after: String) {
-    items: servers(workspaceId: $id, first: 15, after: $after) {
+    items: servers(workspaceId: $id, first: 10, after: $after) {
         edges {
             node {
                 __typename
@@ -24,6 +24,9 @@ query BrowseServers($id: ID!, $after: String) {
                 name
                 address
                 description
+                connectionCheckStatus
+                connectionCheckMessage
+                connectionCheckedAt
                 sshPort
                 sshUser
                 sshHostKeyFingerprint
@@ -154,5 +157,23 @@ mutation SaveServerCredential($input: SaveServerCredentialInput!) {
     saveServerCredential(input: $input) {
         id
         updatedAt
+    }
+}
+
+mutation CheckServerConnection($id: ID!) {
+    checkServerConnection(id: $id) {
+        id
+        connectionCheckStatus
+        connectionCheckMessage
+        connectionCheckedAt
+    }
+}
+
+query ServerConnectionStatus($id: ID!) {
+    server(id: $id) {
+        id
+        connectionCheckStatus
+        connectionCheckMessage
+        connectionCheckedAt
     }
 }

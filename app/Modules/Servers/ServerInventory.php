@@ -10,6 +10,7 @@ use App\Models\Server;
 use App\Models\ServerCredential;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Modules\Servers\Jobs\CheckServerConnection;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -51,7 +52,10 @@ final class ServerInventory
             $workspace = $server->workspace()->firstOrFail();
             $this->authorizedWorkspace($user, $workspace->uuid);
             $server = $this->visible($user)->whereKey($server->getKey())->lockForUpdate()->firstOrFail();
-            $server->update($input);
+            if (array_intersect(['address', 'ssh_port', 'ssh_user', 'ssh_host_key_fingerprint'], array_keys($input))) {
+                $server->forceFill(['connection_check_id' => null, 'connection_check_status' => null, 'connection_check_message' => null, 'connection_checked_at' => null]);
+            }
+            $server->fill($input)->save();
 
             return $server;
         });
@@ -67,6 +71,7 @@ final class ServerInventory
             $server = $this->find($user, $serverUuid) ?? throw (new ModelNotFoundException)->setModel(Server::class);
             $workspace = $this->authorizedWorkspace($user, $server->workspace()->firstOrFail()->uuid);
             $server = $this->visible($user)->whereKey($server->getKey())->lockForUpdate()->firstOrFail();
+            $server->forceFill(['connection_check_id' => null, 'connection_check_status' => null, 'connection_check_message' => null, 'connection_checked_at' => null])->save();
             $credential = ServerCredential::query()->updateOrCreate(
                 ['server_id' => $server->getKey()],
                 ['private_key' => $privateKey],
@@ -82,6 +87,29 @@ final class ServerInventory
             ]);
 
             return $credential;
+        });
+    }
+
+    public function checkConnection(User $user, string $uuid): Server
+    {
+        if (! $user->hasVerifiedEmail()) {
+            throw new AuthorizationException;
+        }
+
+        return DB::transaction(function () use ($user, $uuid): Server {
+            $server = $this->find($user, $uuid) ?? throw (new ModelNotFoundException)->setModel(Server::class);
+            $workspace = $this->authorizedWorkspace($user, $server->workspace()->firstOrFail()->uuid);
+            $server = $this->visible($user)->whereKey($server->getKey())->lockForUpdate()->firstOrFail();
+            $checkId = (string) Str::uuid7();
+            $server->forceFill(['connection_check_id' => $checkId, 'connection_check_status' => 'queued', 'connection_check_message' => null, 'connection_checked_at' => null])->save();
+            AuditEntry::create([
+                'workspace_id' => $workspace->getKey(), 'actor_id' => $user->getKey(),
+                'action' => 'server.connection_check_requested', 'subject_type' => 'server',
+                'subject_id' => $server->uuid, 'metadata' => [], 'occurred_at' => now(),
+            ]);
+            CheckServerConnection::dispatch($server->id, $user->id, $checkId)->afterCommit();
+
+            return $server;
         });
     }
 

@@ -12,6 +12,7 @@ import { normalizeApiError } from '@/http/http';
 import * as api from '@/graphql/generated/graphql';
 import DeployResult from '@/modules/deployments/DeployResult.vue';
 import DeploymentHistory from '@/modules/deployments/DeploymentHistory.vue';
+import ServerConnectionCheck from '@/modules/workspaces/ServerConnectionCheck.vue';
 import ServerCredentialForm from '@/modules/workspaces/ServerCredentialForm.vue';
 import ResourceEditor from '@/modules/workspaces/ResourceEditor.vue';
 import AccessEditor from '@/modules/workspaces/AccessEditor.vue';
@@ -28,6 +29,9 @@ type Row = {
     name: string;
     description?: string | null;
     address?: string;
+    connectionCheckStatus?: string | null;
+    connectionCheckMessage?: string | null;
+    connectionCheckedAt?: string | null;
     sshPort?: number;
     sshUser?: string | null;
     sshHostKeyFingerprint?: string | null;
@@ -312,6 +316,14 @@ onUnmounted(() => controller.abort());
                     </button>
                     <span v-else class="break-all">{{ row.name }}</span>
                     <span class="text-muted break-words sm:text-right">{{ row.detail }}</span>
+                    <ServerConnectionCheck
+                        v-if="section === 'servers'"
+                        :server-id="row.id"
+                        :initial-status="row.connectionCheckStatus ?? null"
+                        :initial-message="row.connectionCheckMessage ?? null"
+                        :initial-checked-at="row.connectionCheckedAt ?? null"
+                        class="sm:col-span-2"
+                    />
                     <div
                         v-if="section !== 'members' || row.detail !== 'owner'"
                         class="flex flex-wrap gap-x-3 gap-y-0 sm:col-span-2"
