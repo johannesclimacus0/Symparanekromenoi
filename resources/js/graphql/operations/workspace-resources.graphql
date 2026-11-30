@@ -60,6 +60,9 @@ query BrowseEnvironments($id: ID!, $after: String) {
                 id
                 name
                 description
+                image
+                containerPort
+                hostPort
                 server {
                     id
                     name

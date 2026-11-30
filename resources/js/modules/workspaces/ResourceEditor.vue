@@ -14,6 +14,9 @@ const props = defineProps<{
         address?: string;
         description?: string | null;
         serverId?: string | null;
+        image?: string | null;
+        containerPort?: number | null;
+        hostPort?: number | null;
     };
 }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
@@ -21,6 +24,9 @@ const name = ref(props.record?.name ?? '');
 const description = ref(props.record?.description ?? '');
 const address = ref(props.record?.address ?? '');
 const serverId = ref(props.record?.serverId ?? '');
+const image = ref(props.record?.image ?? '');
+const containerPort = ref(props.record?.containerPort?.toString() ?? '');
+const hostPort = ref(props.record?.hostPort?.toString() ?? '');
 const targets = ref<{ id: string; name: string }[]>([]);
 const after = ref<string | null>(null);
 const { processing, failure, run } = useWorkspaceRequest();
@@ -65,7 +71,13 @@ function save() {
                     options,
                 );
         } else {
-            const environment = { ...fields, serverId: serverId.value || null };
+            const environment = {
+                ...fields,
+                serverId: serverId.value || null,
+                image: image.value.trim() || null,
+                containerPort: containerPort.value === '' ? null : Number(containerPort.value),
+                hostPort: hostPort.value === '' ? null : Number(hostPort.value),
+            };
             if (id)
                 await graphql(
                     api.UpdateEnvironmentDocument,
@@ -93,6 +105,23 @@ function save() {
             /></label>
             <label class="block">description<input v-model="description" /></label>
             <template v-if="section === 'environments'">
+                <label class="block"
+                    >image<input
+                        v-model="image"
+                        type="text"
+                        maxlength="255"
+                /></label>
+                <label class="block"
+                    >container port<input
+                        v-model="containerPort"
+                        type="number"
+                        min="1"
+                        max="65535"
+                        step="1"
+                /></label>
+                <label class="block"
+                    >host port<input v-model="hostPort" type="number" min="1" max="65535" step="1"
+                /></label>
                 <label class="block"
                     >target server<select v-model="serverId">
                         <option value="">no target</option>

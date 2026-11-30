@@ -28,6 +28,9 @@ type Row = {
     description?: string | null;
     address?: string;
     serverId?: string | null;
+    image?: string | null;
+    containerPort?: number | null;
+    hostPort?: number | null;
     detail?: string | null;
 };
 const rows = ref<Row[]>([]);
