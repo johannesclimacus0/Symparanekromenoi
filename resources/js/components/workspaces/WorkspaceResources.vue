@@ -27,6 +27,9 @@ type Row = {
     name: string;
     description?: string | null;
     address?: string;
+    sshPort?: number;
+    sshUser?: string | null;
+    sshHostKeyFingerprint?: string | null;
     serverId?: string | null;
     image?: string | null;
     containerPort?: number | null;

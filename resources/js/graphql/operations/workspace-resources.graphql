@@ -16,7 +16,7 @@ query BrowseProjects($id: ID!, $after: String) {
 }
 
 query BrowseServers($id: ID!, $after: String) {
-    items: servers(workspaceId: $id, first: 20, after: $after) {
+    items: servers(workspaceId: $id, first: 15, after: $after) {
         edges {
             node {
                 __typename
@@ -24,6 +24,9 @@ query BrowseServers($id: ID!, $after: String) {
                 name
                 address
                 description
+                sshPort
+                sshUser
+                sshHostKeyFingerprint
             }
         }
         pageInfo {

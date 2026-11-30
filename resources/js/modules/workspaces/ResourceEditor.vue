@@ -12,6 +12,9 @@ const props = defineProps<{
         id: string;
         name: string;
         address?: string;
+        sshPort?: number;
+        sshUser?: string | null;
+        sshHostKeyFingerprint?: string | null;
         description?: string | null;
         serverId?: string | null;
         image?: string | null;
@@ -23,6 +26,9 @@ const emit = defineEmits<{ saved: []; cancel: [] }>();
 const name = ref(props.record?.name ?? '');
 const description = ref(props.record?.description ?? '');
 const address = ref(props.record?.address ?? '');
+const sshPort = ref(String(props.record?.sshPort ?? 22));
+const sshUser = ref(props.record?.sshUser ?? '');
+const sshHostKeyFingerprint = ref(props.record?.sshHostKeyFingerprint ?? '');
 const serverId = ref(props.record?.serverId ?? '');
 const image = ref(props.record?.image ?? '');
 const containerPort = ref(props.record?.containerPort?.toString() ?? '');
@@ -62,7 +68,13 @@ function save() {
                     options,
                 );
         } else if (props.section === 'servers') {
-            const server = { ...fields, address: address.value.trim() };
+            const server = {
+                ...fields,
+                address: address.value.trim(),
+                sshPort: Number(sshPort.value),
+                sshUser: sshUser.value.trim() || null,
+                sshHostKeyFingerprint: sshHostKeyFingerprint.value.trim() || null,
+            };
             if (id) await graphql(api.UpdateServerDocument, { input: { ...server, id } }, options);
             else
                 await graphql(
@@ -103,13 +115,29 @@ function save() {
             <label v-if="section === 'servers'" class="block"
                 >address<input required v-model.trim="address"
             /></label>
+            <template v-if="section === 'servers'">
+                <label class="block"
+                    >ssh port<input
+                        v-model="sshPort"
+                        type="number"
+                        required
+                        min="1"
+                        max="65535"
+                        step="1"
+                /></label>
+                <label class="block"
+                    >ssh user<input v-model.trim="sshUser" maxlength="255"
+                /></label>
+                <label class="block"
+                    >ssh host key fingerprint<input
+                        v-model.trim="sshHostKeyFingerprint"
+                        placeholder="SHA256:..."
+                /></label>
+            </template>
             <label class="block">description<input v-model="description" /></label>
             <template v-if="section === 'environments'">
                 <label class="block"
-                    >image<input
-                        v-model="image"
-                        type="text"
-                        maxlength="255"
+                    >image<input v-model="image" type="text" maxlength="255"
                 /></label>
                 <label class="block"
                     >container port<input

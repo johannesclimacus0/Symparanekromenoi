@@ -31,17 +31,17 @@ final class ServerInventory
         return $this->visible($user)->where('uuid', $uuid)->first();
     }
 
-    /** @param array{name: string, address: string, description?: string|null} $input */
+    /** @param array{name: string, address: string, description?: string|null, ssh_port?: int, ssh_user?: string|null, ssh_host_key_fingerprint?: string|null} $input */
     public function create(User $user, string $workspaceUuid, array $input): Server
     {
         return DB::transaction(function () use ($user, $workspaceUuid, $input): Server {
             $workspace = $this->authorizedWorkspace($user, $workspaceUuid);
 
-            return Server::create([...$input, 'workspace_id' => $workspace->getKey()]);
+            return Server::create(['ssh_port' => 22, ...$input, 'workspace_id' => $workspace->getKey()]);
         });
     }
 
-    /** @param array{name: string, address: string, description?: string|null} $input */
+    /** @param array{name: string, address: string, description?: string|null, ssh_port?: int, ssh_user?: string|null, ssh_host_key_fingerprint?: string|null} $input */
     public function update(User $user, string $uuid, array $input): Server
     {
         return DB::transaction(function () use ($user, $uuid, $input): Server {

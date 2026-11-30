@@ -30,6 +30,9 @@ type Server {
     name: String!
     address: String!
     description: String
+    sshPort: Int! @rename(attribute: "ssh_port")
+    sshUser: String @rename(attribute: "ssh_user")
+    sshHostKeyFingerprint: String @rename(attribute: "ssh_host_key_fingerprint")
 }
 
 input CreateServerInput {
@@ -37,6 +40,9 @@ input CreateServerInput {
     name: String! @trim
     address: String! @trim
     description: String @trim
+    sshPort: Int
+    sshUser: String @trim
+    sshHostKeyFingerprint: String @trim
 }
 
 input UpdateServerInput {
@@ -44,4 +50,7 @@ input UpdateServerInput {
     name: String! @trim
     address: String! @trim
     description: String @trim
+    sshPort: Int
+    sshUser: String @trim
+    sshHostKeyFingerprint: String @trim
 }
