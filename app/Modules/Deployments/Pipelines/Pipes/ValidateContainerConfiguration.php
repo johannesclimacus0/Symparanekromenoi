@@ -14,10 +14,13 @@ final class ValidateContainerConfiguration
     /** @param Closure(Deployment): Deployment $next */
     public function handle(Deployment $deployment, Closure $next): Deployment
     {
-        $validator = Validator::make($deployment->snapshot, [
-            'container.image' => 'required|string|max:255',
-            'container.host_port' => 'required|integer|between:1,65535',
-            'container.container_port' => 'required|integer|between:1,65535',
+        $snapshot = $deployment->snapshot;
+        $containers = $snapshot['containers'] ?? (isset($snapshot['container']) ? [$snapshot['container']] : []);
+        $validator = Validator::make(['containers' => $containers], [
+            'containers' => 'required|array|min:1',
+            'containers.*.image' => 'required|string|max:255',
+            'containers.*.host_port' => 'nullable|integer|between:1,65535|required_with:containers.*.container_port',
+            'containers.*.container_port' => 'nullable|integer|between:1,65535|required_with:containers.*.host_port',
         ]);
 
         if ($validator->fails()) {

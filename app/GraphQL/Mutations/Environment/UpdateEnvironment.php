@@ -15,7 +15,7 @@ final readonly class UpdateEnvironment
 {
     public function __construct(private EnvironmentManagement $environments) {}
 
-    /** @param array{input: array{id: string, name: string, serverId?: string|null, description?: string|null, image?: string|null, containerPort?: int|null, hostPort?: int|null}} $args */
+    /** @param array{input: array{id: string, name: string, serverId?: string|null, description?: string|null, image?: string|null, containerPort?: int|null, hostPort?: int|null, containers?: list<array{name: string, image?: string|null, containerPort?: int|null, hostPort?: int|null, id?: string|null}>}} $args */
     public function __invoke(mixed $root, array $args, GraphQLContext $context): Environment
     {
         $user = $context->user();
@@ -29,6 +29,13 @@ final readonly class UpdateEnvironment
             'image' => ['nullable', 'string', 'max:255'],
             'containerPort' => ['nullable', 'integer', 'between:1,65535'],
             'hostPort' => ['nullable', 'integer', 'between:1,65535'],
+            'containers' => ['sometimes', 'array', 'max:100'],
+            'containers.*.id' => ['nullable', 'uuid'],
+            'containers.*.name' => ['required', 'string', 'max:100', 'distinct'],
+            'containers.*.image' => ['nullable', 'string', 'max:255'],
+            'containers.*.containerPort' => ['nullable', 'integer', 'between:1,65535'],
+            'containers.*.hostPort' => ['nullable', 'integer', 'between:1,65535'],
+
         ])->validate();
         $input = $args['input'];
         unset($input['id']);

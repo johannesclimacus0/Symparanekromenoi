@@ -27,6 +27,7 @@ final readonly class Environments
         }
         $query = $this->environments->visible($user)->with([
             'server',
+            'serviceConfigurations.service',
             'project.workspace.memberships' => fn ($memberships) => $memberships->where('user_id', $user->getKey()),
         ]);
 

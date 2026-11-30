@@ -60,16 +60,20 @@ query BrowseMembers($id: ID!, $after: String) {
 }
 
 query BrowseEnvironments($id: ID!, $after: String) {
-    items: environments(projectId: $id, first: 15, after: $after) {
+    items: environments(projectId: $id, first: 8, after: $after) {
         edges {
             node {
                 __typename
                 id
                 name
                 description
-                image
-                containerPort
-                hostPort
+                containers {
+                    id
+                    name
+                    image
+                    containerPort
+                    hostPort
+                }
                 server {
                     id
                     name

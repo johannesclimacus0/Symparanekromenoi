@@ -37,9 +37,13 @@ type Row = {
     sshUser?: string | null;
     sshHostKeyFingerprint?: string | null;
     serverId?: string | null;
-    image?: string | null;
-    containerPort?: number | null;
-    hostPort?: number | null;
+    containers?: {
+        id: string;
+        name: string;
+        image: string | null;
+        containerPort: number | null;
+        hostPort: number | null;
+    }[];
     detail?: string | null;
 };
 const rows = ref<Row[]>([]);
@@ -275,18 +279,26 @@ onUnmounted(() => controller.abort());
                         </div>
                     </div>
 
-                    <dl
-                        class="grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] gap-x-2 gap-y-1 px-3 py-3 text-sm"
-                    >
-                        <dt class="text-muted">server</dt>
-                        <dd class="min-w-0 break-words">{{ row.detail }}</dd>
-                        <dt class="text-muted">image</dt>
-                        <dd class="min-w-0 break-all">{{ row.image || 'not configured' }}</dd>
-                        <dt class="text-muted">ports</dt>
-                        <dd class="tabular-nums">
-                            {{ row.hostPort ?? '-' }} → {{ row.containerPort ?? '-' }}
-                        </dd>
-                    </dl>
+                    <div class="px-3 py-3 text-sm">
+                        <p v-if="!row.containers?.length" class="text-muted">
+                            no containers configured
+                        </p>
+                        <dl
+                            v-for="container in row.containers"
+                            :key="container.name"
+                            class="border-line grid grid-cols-[6rem_minmax(0,1fr)] gap-x-2 gap-y-1 border-b py-2 last:border-b-0"
+                        >
+                            <dt class="font-semibold break-words">{{ container.name }}</dt>
+                            <dd class="min-w-0 break-all">
+                                {{ container.image || 'image not configured' }}
+                            </dd>
+                            <dt class="text-muted">ports</dt>
+                            <dd class="tabular-nums">
+                                {{ container.hostPort ?? '-' }} →
+                                {{ container.containerPort ?? '-' }}
+                            </dd>
+                        </dl>
+                    </div>
                     <DeployResult
                         v-if="receipts[row.id]"
                         :key="receipts[row.id].id"
