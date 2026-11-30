@@ -64,6 +64,11 @@ final class RequestDeploymentDryRun
                 'uuid' => $environment->uuid,
                 'name' => $environment->name,
             ],
+            'container' => [
+                'image' => $environment->image,
+                'container_port' => $environment->container_port,
+                'host_port' => $environment->host_port,
+            ],
             'server' => [
                 'uuid' => $server->uuid,
                 'name' => $server->name,
