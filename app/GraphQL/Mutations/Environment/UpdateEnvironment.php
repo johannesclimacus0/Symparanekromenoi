@@ -15,14 +15,21 @@ final readonly class UpdateEnvironment
 {
     public function __construct(private EnvironmentManagement $environments) {}
 
-    /** @param array{input: array{id: string, name: string, serverId?: string|null, description?: string|null}} $args */
+    /** @param array{input: array{id: string, name: string, serverId?: string|null, description?: string|null, image?: string|null, containerPort?: int|null, hostPort?: int|null}} $args */
     public function __invoke(mixed $root, array $args, GraphQLContext $context): Environment
     {
         $user = $context->user();
         if (! $user instanceof User) {
             throw new AuthenticationException;
         }
-        Validator::make($args['input'], ['name' => ['required', 'string', 'max:100'], 'serverId' => ['nullable', 'string'], 'description' => ['nullable', 'string', 'max:10000']])->validate();
+        Validator::make($args['input'], [
+            'name' => ['required', 'string', 'max:100'],
+            'serverId' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:10000'],
+            'image' => ['nullable', 'string', 'max:255'],
+            'containerPort' => ['nullable', 'integer', 'between:1,65535'],
+            'hostPort' => ['nullable', 'integer', 'between:1,65535'],
+        ])->validate();
         $input = $args['input'];
         unset($input['id']);
 

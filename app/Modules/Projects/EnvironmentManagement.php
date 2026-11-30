@@ -29,7 +29,7 @@ final readonly class EnvironmentManagement
         return Str::isUuid($uuid) ? $this->visible($user)->where('uuid', $uuid)->first() : null;
     }
 
-    /** @param array{name: string, serverId?: string|null, description?: string|null} $input */
+    /** @param array{name: string, serverId?: string|null, description?: string|null, image?: string|null, containerPort?: int|null, hostPort?: int|null} $input */
     public function create(User $user, string $projectUuid, array $input): Environment
     {
         return DB::transaction(function () use ($user, $projectUuid, $input): Environment {
@@ -39,11 +39,19 @@ final readonly class EnvironmentManagement
             $serverId = $this->serverId($user, $input['serverId'] ?? null, $workspace->getKey());
             $this->validateName($project, $input['name']);
 
-            return Environment::create(['project_id' => $project->getKey(), 'server_id' => $serverId, 'name' => $input['name'], 'description' => $input['description'] ?? null]);
+            return Environment::create([
+                'project_id' => $project->getKey(),
+                'server_id' => $serverId,
+                'name' => $input['name'],
+                'description' => $input['description'] ?? null,
+                'image' => $input['image'] ?? null,
+                'container_port' => $input['containerPort'] ?? null,
+                'host_port' => $input['hostPort'] ?? null,
+            ]);
         });
     }
 
-    /** @param array{name: string, serverId?: string|null, description?: string|null} $input */
+    /** @param array{name: string, serverId?: string|null, description?: string|null, image?: string|null, containerPort?: int|null, hostPort?: int|null} $input */
     public function update(User $user, string $uuid, array $input): Environment
     {
         return DB::transaction(function () use ($user, $uuid, $input): Environment {
@@ -59,6 +67,15 @@ final readonly class EnvironmentManagement
             }
             if (array_key_exists('description', $input)) {
                 $changes['description'] = $input['description'];
+            }
+            if (array_key_exists('image', $input)) {
+                $changes['image'] = $input['image'];
+            }
+            if (array_key_exists('containerPort', $input)) {
+                $changes['container_port'] = $input['containerPort'];
+            }
+            if (array_key_exists('hostPort', $input)) {
+                $changes['host_port'] = $input['hostPort'];
             }
             $environment->update($changes);
 

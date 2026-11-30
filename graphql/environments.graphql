@@ -32,6 +32,9 @@ type Environment {
     name: String!
     description: String
     server: Server @field(resolver: "App\\GraphQL\\Queries\\Environment\\EnvironmentServer")
+    image: String
+    containerPort: Int @rename(attribute: "container_port")
+    hostPort: Int @rename(attribute: "host_port")
 }
 
 input CreateEnvironmentInput {
@@ -39,6 +42,9 @@ input CreateEnvironmentInput {
     name: String! @trim
     serverId: ID
     description: String @trim
+    image: String
+    containerPort: Int
+    hostPort: Int
 }
 
 input UpdateEnvironmentInput {
@@ -46,4 +52,7 @@ input UpdateEnvironmentInput {
     name: String! @trim
     serverId: ID
     description: String @trim
+    image: String
+    containerPort: Int
+    hostPort: Int
 }

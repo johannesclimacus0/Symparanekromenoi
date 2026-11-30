@@ -26,7 +26,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @mixin \Eloquent
  */
-#[Fillable(['project_id', 'server_id', 'name', 'description'])]
+#[Fillable(['project_id', 'server_id', 'name', 'description', 'image', 'container_port', 'host_port'])]
 class Environment extends Model
 {
     /** @use HasFactory<EnvironmentFactory> */
