@@ -12,15 +12,40 @@ const props = defineProps<{
         id: string;
         name: string;
         address?: string;
+        sshPort?: number;
+        sshUser?: string | null;
+        sshHostKeyFingerprint?: string | null;
         description?: string | null;
         serverId?: string | null;
+        containers?: {
+            id: string;
+            name: string;
+            image: string | null;
+            containerPort: number | null;
+            hostPort: number | null;
+        }[];
     };
 }>();
 const emit = defineEmits<{ saved: []; cancel: [] }>();
 const name = ref(props.record?.name ?? '');
 const description = ref(props.record?.description ?? '');
 const address = ref(props.record?.address ?? '');
+const sshPort = ref(String(props.record?.sshPort ?? 22));
+const sshUser = ref(props.record?.sshUser ?? '');
+const sshHostKeyFingerprint = ref(props.record?.sshHostKeyFingerprint ?? '');
 const serverId = ref(props.record?.serverId ?? '');
+const containers = ref(
+    (props.record?.containers ?? []).map((container) => ({
+        id: container.id,
+        name: container.name,
+        image: container.image ?? '',
+        containerPort: container.containerPort?.toString() ?? '',
+        hostPort: container.hostPort?.toString() ?? '',
+    })),
+);
+function addContainer() {
+    containers.value.push({ id: '', name: '', image: '', containerPort: '', hostPort: '' });
+}
 const targets = ref<{ id: string; name: string }[]>([]);
 const after = ref<string | null>(null);
 const { processing, failure, run } = useWorkspaceRequest();
@@ -56,7 +81,13 @@ function save() {
                     options,
                 );
         } else if (props.section === 'servers') {
-            const server = { ...fields, address: address.value.trim() };
+            const server = {
+                ...fields,
+                address: address.value.trim(),
+                sshPort: Number(sshPort.value),
+                sshUser: sshUser.value.trim() || null,
+                sshHostKeyFingerprint: sshHostKeyFingerprint.value.trim() || null,
+            };
             if (id) await graphql(api.UpdateServerDocument, { input: { ...server, id } }, options);
             else
                 await graphql(
@@ -65,7 +96,18 @@ function save() {
                     options,
                 );
         } else {
-            const environment = { ...fields, serverId: serverId.value || null };
+            const environment = {
+                ...fields,
+                serverId: serverId.value || null,
+                containers: containers.value.map((container) => ({
+                    id: container.id || null,
+                    name: container.name.trim(),
+                    image: container.image.trim() || null,
+                    containerPort:
+                        container.containerPort === '' ? null : Number(container.containerPort),
+                    hostPort: container.hostPort === '' ? null : Number(container.hostPort),
+                })),
+            };
             if (id)
                 await graphql(
                     api.UpdateEnvironmentDocument,
@@ -91,8 +133,63 @@ function save() {
             <label v-if="section === 'servers'" class="block"
                 >address<input required v-model.trim="address"
             /></label>
+            <template v-if="section === 'servers'">
+                <label class="block"
+                    >ssh port<input
+                        v-model="sshPort"
+                        type="number"
+                        required
+                        min="1"
+                        max="65535"
+                        step="1"
+                /></label>
+                <label class="block"
+                    >ssh user<input v-model.trim="sshUser" maxlength="255"
+                /></label>
+                <label class="block"
+                    >ssh host key fingerprint<input
+                        v-model.trim="sshHostKeyFingerprint"
+                        placeholder="SHA256:..."
+                /></label>
+            </template>
             <label class="block">description<input v-model="description" /></label>
             <template v-if="section === 'environments'">
+                <div class="space-y-3">
+                    <h3>containers</h3>
+                    <fieldset
+                        v-for="(container, index) in containers"
+                        :key="index"
+                        class="border-line space-y-2 border-l pl-3"
+                    >
+                        <legend>container {{ index + 1 }}</legend>
+                        <label class="block"
+                            >name<input v-model.trim="container.name" required maxlength="100"
+                        /></label>
+                        <label class="block"
+                            >image<input v-model.trim="container.image" maxlength="255"
+                        /></label>
+                        <label class="block"
+                            >container port<input
+                                v-model="container.containerPort"
+                                type="number"
+                                min="1"
+                                max="65535"
+                                step="1"
+                        /></label>
+                        <label class="block"
+                            >host port<input
+                                v-model="container.hostPort"
+                                type="number"
+                                min="1"
+                                max="65535"
+                                step="1"
+                        /></label>
+                        <button type="button" @click="containers.splice(index, 1)">
+                            remove container
+                        </button>
+                    </fieldset>
+                    <button type="button" @click="addContainer">add container</button>
+                </div>
                 <label class="block"
                     >target server<select v-model="serverId">
                         <option value="">no target</option>

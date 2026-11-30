@@ -15,16 +15,29 @@ final readonly class UpdateServer
 {
     public function __construct(private ServerInventory $inventory) {}
 
-    /** @param array{input: array{id: string, name: string, address: string, description?: string|null}} $args */
+    /** @param array{input: array{id: string, name: string, address: string, description?: string|null, sshPort?: int|null, sshUser?: string|null, sshHostKeyFingerprint?: string|null}} $args */
     public function __invoke(mixed $root, array $args, GraphQLContext $context): Server
     {
         $user = $context->user();
         if (! $user instanceof User) {
             throw new AuthenticationException;
         }
-        Validator::make($args['input'], ['name' => ['required', 'string', 'max:255'], 'address' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:10000']])->validate();
+        Validator::make($args['input'], [
+            'name' => 'required|string|max:255',
+            'address' => 'required|string|max:255',
+            'description' => 'nullable|string|max:10000',
+            'sshPort' => 'sometimes|required|integer|between:1,65535',
+            'sshUser' => 'nullable|string|max:255',
+            'sshHostKeyFingerprint' => 'nullable|string|regex:/^SHA256:[A-Za-z0-9+\/]{43}$/',
+        ])->validate();
         $input = $args['input'];
         unset($input['id']);
+        foreach (['sshPort' => 'ssh_port', 'sshUser' => 'ssh_user', 'sshHostKeyFingerprint' => 'ssh_host_key_fingerprint'] as $field => $column) {
+            if (array_key_exists($field, $input)) {
+                $input[$column] = $input[$field];
+                unset($input[$field]);
+            }
+        }
 
         return $this->inventory->update($user, $args['input']['id'], $input);
     }

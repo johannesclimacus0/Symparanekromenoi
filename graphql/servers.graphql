@@ -11,6 +11,14 @@ extend type Query {
 }
 
 extend type Mutation {
+    checkServerConnection(id: ID!): Server!
+        @guard
+        @verified
+        @field(resolver: "App\\GraphQL\\Mutations\\Server\\CheckServerConnection")
+    saveServerCredential(input: SaveServerCredentialInput!): ServerCredential!
+        @guard
+        @verified
+        @field(resolver: "App\\GraphQL\\Mutations\\Server\\SaveServerCredential")
     createServer(input: CreateServerInput!): Server!
         @guard
         @verified
@@ -30,6 +38,13 @@ type Server {
     name: String!
     address: String!
     description: String
+    dockerVersion: String @rename(attribute: "docker_version")
+    connectionCheckStatus: String @rename(attribute: "connection_check_status")
+    connectionCheckMessage: String @rename(attribute: "connection_check_message")
+    connectionCheckedAt: DateTime @rename(attribute: "connection_checked_at")
+    sshPort: Int! @rename(attribute: "ssh_port")
+    sshUser: String @rename(attribute: "ssh_user")
+    sshHostKeyFingerprint: String @rename(attribute: "ssh_host_key_fingerprint")
 }
 
 input CreateServerInput {
@@ -37,6 +52,9 @@ input CreateServerInput {
     name: String! @trim
     address: String! @trim
     description: String @trim
+    sshPort: Int
+    sshUser: String @trim
+    sshHostKeyFingerprint: String @trim
 }
 
 input UpdateServerInput {
@@ -44,4 +62,17 @@ input UpdateServerInput {
     name: String! @trim
     address: String! @trim
     description: String @trim
+    sshPort: Int
+    sshUser: String @trim
+    sshHostKeyFingerprint: String @trim
+}
+
+type ServerCredential {
+    id: ID! @rename(attribute: "uuid")
+    updatedAt: DateTime! @rename(attribute: "updated_at")
+}
+
+input SaveServerCredentialInput {
+    serverId: ID!
+    privateKey: String!
 }

@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * @mixin \Eloquent
  */
-#[Fillable(['workspace_id', 'name', 'address', 'description'])]
+#[Fillable(['workspace_id', 'name', 'address', 'description', 'ssh_port', 'ssh_user', 'ssh_host_key_fingerprint'])]
 class Server extends Model
 {
     /** @use HasFactory<ServerFactory> */

@@ -16,7 +16,7 @@ query BrowseProjects($id: ID!, $after: String) {
 }
 
 query BrowseServers($id: ID!, $after: String) {
-    items: servers(workspaceId: $id, first: 20, after: $after) {
+    items: servers(workspaceId: $id, first: 10, after: $after) {
         edges {
             node {
                 __typename
@@ -24,6 +24,13 @@ query BrowseServers($id: ID!, $after: String) {
                 name
                 address
                 description
+                dockerVersion
+                connectionCheckStatus
+                connectionCheckMessage
+                connectionCheckedAt
+                sshPort
+                sshUser
+                sshHostKeyFingerprint
             }
         }
         pageInfo {
@@ -53,13 +60,20 @@ query BrowseMembers($id: ID!, $after: String) {
 }
 
 query BrowseEnvironments($id: ID!, $after: String) {
-    items: environments(projectId: $id, first: 20, after: $after) {
+    items: environments(projectId: $id, first: 8, after: $after) {
         edges {
             node {
                 __typename
                 id
                 name
                 description
+                containers {
+                    id
+                    name
+                    image
+                    containerPort
+                    hostPort
+                }
                 server {
                     id
                     name
@@ -142,4 +156,30 @@ mutation UpdateEnvironment($input: UpdateEnvironmentInput!) {
 
 mutation DeleteEnvironment($id: ID!) {
     deleteEnvironment(id: $id)
+}
+
+mutation SaveServerCredential($input: SaveServerCredentialInput!) {
+    saveServerCredential(input: $input) {
+        id
+        updatedAt
+    }
+}
+
+mutation CheckServerConnection($id: ID!) {
+    checkServerConnection(id: $id) {
+        id
+        connectionCheckStatus
+        connectionCheckMessage
+        connectionCheckedAt
+    }
+}
+
+query ServerConnectionStatus($id: ID!) {
+    server(id: $id) {
+        id
+        dockerVersion
+        connectionCheckStatus
+        connectionCheckMessage
+        connectionCheckedAt
+    }
 }

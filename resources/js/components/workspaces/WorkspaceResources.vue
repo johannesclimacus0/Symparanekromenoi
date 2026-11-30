@@ -12,6 +12,8 @@ import { normalizeApiError } from '@/http/http';
 import * as api from '@/graphql/generated/graphql';
 import DeployResult from '@/modules/deployments/DeployResult.vue';
 import DeploymentHistory from '@/modules/deployments/DeploymentHistory.vue';
+import ServerConnectionCheck from '@/modules/workspaces/ServerConnectionCheck.vue';
+import ServerCredentialForm from '@/modules/workspaces/ServerCredentialForm.vue';
 import ResourceEditor from '@/modules/workspaces/ResourceEditor.vue';
 import AccessEditor from '@/modules/workspaces/AccessEditor.vue';
 import { useWorkspaceRequest } from '@/modules/workspaces/useWorkspaceRequest';
@@ -27,7 +29,21 @@ type Row = {
     name: string;
     description?: string | null;
     address?: string;
+    dockerVersion?: string | null;
+    connectionCheckStatus?: string | null;
+    connectionCheckMessage?: string | null;
+    connectionCheckedAt?: string | null;
+    sshPort?: number;
+    sshUser?: string | null;
+    sshHostKeyFingerprint?: string | null;
     serverId?: string | null;
+    containers?: {
+        id: string;
+        name: string;
+        image: string | null;
+        containerPort: number | null;
+        hostPort: number | null;
+    }[];
     detail?: string | null;
 };
 const rows = ref<Row[]>([]);
@@ -38,6 +54,7 @@ const error = ref('');
 const controller = new AbortController();
 
 const editing = ref<Row | 'new' | null>(null);
+const credentialServer = ref<Row | null>(null);
 const historyEnvironmentId = ref<string | null>(null);
 const { processing, failure, run } = useWorkspaceRequest();
 
@@ -173,7 +190,7 @@ onUnmounted(() => controller.abort());
             >
                 <h2 class="text-lg">{{ section }}</h2>
                 <button
-                    v-if="!editing && section !== 'members'"
+                    v-if="!editing && !credentialServer && section !== 'members'"
                     :disabled="busy || processing"
                     @click="editing = 'new'"
                 >
@@ -181,7 +198,13 @@ onUnmounted(() => controller.abort());
                 </button>
             </div>
             <p v-if="failure" class="text-danger" role="alert">{{ failure }}</p>
-            <template v-if="editing">
+            <ServerCredentialForm
+                v-if="credentialServer"
+                :server-id="credentialServer.id"
+                :server-name="credentialServer.name"
+                @close="credentialServer = null"
+            />
+            <template v-else-if="editing">
                 <AccessEditor
                     v-if="section === 'members' || section === 'invitations'"
                     :workspace-id="workspaceId"
@@ -199,6 +222,98 @@ onUnmounted(() => controller.abort());
                     @cancel="editing = null"
                 />
             </template>
+            <div
+                v-else-if="section === 'environments'"
+                class="grid grid-cols-1 items-start gap-3 lg:grid-cols-2"
+            >
+                <article
+                    v-for="row in rows"
+                    :key="row.id"
+                    class="border-line bg-canvas flex min-w-0 flex-col border"
+                >
+                    <div
+                        class="border-line bg-panel flex min-w-0 flex-col gap-1 border-b px-3 py-2"
+                    >
+                        <div class="min-w-0">
+                            <h3 class="min-w-0 text-base font-semibold break-words">
+                                {{ row.name }}
+                            </h3>
+                            <p
+                                v-if="row.description && row.description.trim() !== row.name.trim()"
+                                class="text-muted mt-1 text-sm break-words"
+                            >
+                                {{ row.description }}
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-2 text-sm">
+                            <button
+                                type="button"
+                                :disabled="busy || processing || !row.serverId"
+                                @click="requestDryRun(row)"
+                            >
+                                dry run
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="busy || processing"
+                                @click="editing = row"
+                            >
+                                edit
+                            </button>
+                            <button
+                                type="button"
+                                @click="
+                                    historyEnvironmentId =
+                                        historyEnvironmentId === row.id ? null : row.id
+                                "
+                            >
+                                {{ historyEnvironmentId === row.id ? 'hide history' : 'history' }}
+                            </button>
+                            <button
+                                type="button"
+                                :disabled="busy || processing"
+                                @click="perform(row)"
+                            >
+                                remove
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="px-3 py-3 text-sm">
+                        <p v-if="!row.containers?.length" class="text-muted">
+                            no containers configured
+                        </p>
+                        <dl
+                            v-for="container in row.containers"
+                            :key="container.name"
+                            class="border-line grid grid-cols-[6rem_minmax(0,1fr)] gap-x-2 gap-y-1 border-b py-2 last:border-b-0"
+                        >
+                            <dt class="font-semibold break-words">{{ container.name }}</dt>
+                            <dd class="min-w-0 break-all">
+                                {{ container.image || 'image not configured' }}
+                            </dd>
+                            <dt class="text-muted">ports</dt>
+                            <dd class="tabular-nums">
+                                {{ container.hostPort ?? '-' }} -->
+                                {{ container.containerPort ?? '-' }}
+                            </dd>
+                        </dl>
+                    </div>
+                    <DeployResult
+                        v-if="receipts[row.id]"
+                        :key="receipts[row.id].id"
+                        class="mx-3 my-2 text-sm"
+                        :deployment-id="receipts[row.id].id"
+                        :initial-status="receipts[row.id].status"
+                    />
+                    <DeploymentHistory
+                        v-if="historyEnvironmentId === row.id"
+                        :key="receipts[row.id]?.id ?? row.id"
+                        class="border-line mx-3 mb-3 border-t pt-2"
+                        :environment-id="row.id"
+                    />
+                </article>
+            </div>
             <ul v-else class="divide-line divide-y">
                 <li
                     v-for="row in rows"
@@ -213,28 +328,26 @@ onUnmounted(() => controller.abort());
                         <span class="normal-case">{{ row.name }}</span>
                     </button>
                     <span v-else class="break-all">{{ row.name }}</span>
-                    <span class="text-muted break-words">{{ row.detail }}</span>
+                    <span class="text-muted break-words sm:text-right">{{ row.detail }}</span>
+                    <ServerConnectionCheck
+                        v-if="section === 'servers'"
+                        :server-id="row.id"
+                        :initial-docker-version="row.dockerVersion ?? null"
+                        :initial-status="row.connectionCheckStatus ?? null"
+                        :initial-message="row.connectionCheckMessage ?? null"
+                        :initial-checked-at="row.connectionCheckedAt ?? null"
+                        class="sm:col-span-2"
+                    />
                     <div
                         v-if="section !== 'members' || row.detail !== 'owner'"
-                        class="flex flex-wrap gap-2 sm:col-span-2"
+                        class="flex flex-wrap gap-x-3 gap-y-0 sm:col-span-2"
                     >
                         <button
-                            v-if="section === 'environments'"
+                            v-if="section === 'servers'"
                             type="button"
-                            :disabled="busy || processing || !row.serverId"
-                            @click="requestDryRun(row)"
+                            @click="credentialServer = row"
                         >
-                            dry run
-                        </button>
-                        <button
-                            v-if="section === 'environments'"
-                            type="button"
-                            @click="
-                                historyEnvironmentId =
-                                    historyEnvironmentId === row.id ? null : row.id
-                            "
-                        >
-                            {{ historyEnvironmentId === row.id ? 'hide history' : 'history' }}
+                            ssh key
                         </button>
                         <button
                             v-if="section !== 'invitations'"
@@ -254,19 +367,6 @@ onUnmounted(() => controller.abort());
                             {{ section === 'invitations' ? 'revoke' : 'remove' }}
                         </button>
                     </div>
-                    <template v-if="section === 'environments'">
-                        <DeployResult
-                            v-if="receipts[row.id]"
-                            :key="receipts[row.id].id"
-                            :deployment-id="receipts[row.id].id"
-                            :initial-status="receipts[row.id].status"
-                        />
-                        <DeploymentHistory
-                            v-if="historyEnvironmentId === row.id"
-                            :key="receipts[row.id]?.id ?? row.id"
-                            :environment-id="row.id"
-                        />
-                    </template>
                 </li>
             </ul>
             <FormFieldError v-if="error" :message="error" />
