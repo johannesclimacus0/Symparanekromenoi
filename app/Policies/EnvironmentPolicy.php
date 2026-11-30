@@ -6,10 +6,24 @@ namespace App\Policies;
 
 use App\Enums\WorkspaceRole;
 use App\Models\Environment;
+use App\Models\Server;
 use App\Models\User;
 
 class EnvironmentPolicy
 {
+    public function viewServer(User $user, Environment $environment, Server $server): bool
+    {
+        $project = $environment->project;
+        if ($project === null || $server->workspace_id !== $project->workspace_id) {
+            return false;
+        }
+
+        $workspace = $project->workspace;
+
+        return $workspace !== null
+            && $workspace->memberships()->where('user_id', $user->getKey())->exists();
+    }
+
     public function requestDeploymentDryRun(User $user, Environment $environment): bool
     {
         $workspace = $environment->project?->workspace;
