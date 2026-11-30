@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Servers;
 
 use App\Enums\WorkspaceRole;
+use App\Models\AuditEntry;
 use App\Models\Server;
+use App\Models\ServerCredential;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -52,6 +54,34 @@ final class ServerInventory
             $server->update($input);
 
             return $server;
+        });
+    }
+
+    public function saveCredential(User $user, string $serverUuid, string $privateKey): ServerCredential
+    {
+        if (! $user->hasVerifiedEmail()) {
+            throw new AuthorizationException;
+        }
+
+        return DB::transaction(function () use ($user, $serverUuid, $privateKey): ServerCredential {
+            $server = $this->find($user, $serverUuid) ?? throw (new ModelNotFoundException)->setModel(Server::class);
+            $workspace = $this->authorizedWorkspace($user, $server->workspace()->firstOrFail()->uuid);
+            $server = $this->visible($user)->whereKey($server->getKey())->lockForUpdate()->firstOrFail();
+            $credential = ServerCredential::query()->updateOrCreate(
+                ['server_id' => $server->getKey()],
+                ['private_key' => $privateKey],
+            );
+            AuditEntry::create([
+                'workspace_id' => $workspace->getKey(),
+                'actor_id' => $user->getKey(),
+                'action' => 'server.credential_saved',
+                'subject_type' => 'server',
+                'subject_id' => $server->uuid,
+                'metadata' => [],
+                'occurred_at' => now(),
+            ]);
+
+            return $credential;
         });
     }
 

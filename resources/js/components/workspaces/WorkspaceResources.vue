@@ -12,6 +12,7 @@ import { normalizeApiError } from '@/http/http';
 import * as api from '@/graphql/generated/graphql';
 import DeployResult from '@/modules/deployments/DeployResult.vue';
 import DeploymentHistory from '@/modules/deployments/DeploymentHistory.vue';
+import ServerCredentialForm from '@/modules/workspaces/ServerCredentialForm.vue';
 import ResourceEditor from '@/modules/workspaces/ResourceEditor.vue';
 import AccessEditor from '@/modules/workspaces/AccessEditor.vue';
 import { useWorkspaceRequest } from '@/modules/workspaces/useWorkspaceRequest';
@@ -44,6 +45,7 @@ const error = ref('');
 const controller = new AbortController();
 
 const editing = ref<Row | 'new' | null>(null);
+const credentialServer = ref<Row | null>(null);
 const historyEnvironmentId = ref<string | null>(null);
 const { processing, failure, run } = useWorkspaceRequest();
 
@@ -179,7 +181,7 @@ onUnmounted(() => controller.abort());
             >
                 <h2 class="text-lg">{{ section }}</h2>
                 <button
-                    v-if="!editing && section !== 'members'"
+                    v-if="!editing && !credentialServer && section !== 'members'"
                     :disabled="busy || processing"
                     @click="editing = 'new'"
                 >
@@ -187,7 +189,13 @@ onUnmounted(() => controller.abort());
                 </button>
             </div>
             <p v-if="failure" class="text-danger" role="alert">{{ failure }}</p>
-            <template v-if="editing">
+            <ServerCredentialForm
+                v-if="credentialServer"
+                :server-id="credentialServer.id"
+                :server-name="credentialServer.name"
+                @close="credentialServer = null"
+            />
+            <template v-else-if="editing">
                 <AccessEditor
                     v-if="section === 'members' || section === 'invitations'"
                     :workspace-id="workspaceId"
@@ -308,6 +316,13 @@ onUnmounted(() => controller.abort());
                         v-if="section !== 'members' || row.detail !== 'owner'"
                         class="flex flex-wrap gap-x-3 gap-y-0 sm:col-span-2"
                     >
+                        <button
+                            v-if="section === 'servers'"
+                            type="button"
+                            @click="credentialServer = row"
+                        >
+                            ssh key
+                        </button>
                         <button
                             v-if="section !== 'invitations'"
                             :disabled="busy || processing"

@@ -11,6 +11,10 @@ extend type Query {
 }
 
 extend type Mutation {
+    saveServerCredential(input: SaveServerCredentialInput!): ServerCredential!
+        @guard
+        @verified
+        @field(resolver: "App\\GraphQL\\Mutations\\Server\\SaveServerCredential")
     createServer(input: CreateServerInput!): Server!
         @guard
         @verified
@@ -53,4 +57,14 @@ input UpdateServerInput {
     sshPort: Int
     sshUser: String @trim
     sshHostKeyFingerprint: String @trim
+}
+
+type ServerCredential {
+    id: ID! @rename(attribute: "uuid")
+    updatedAt: DateTime! @rename(attribute: "updated_at")
+}
+
+input SaveServerCredentialInput {
+    serverId: ID!
+    privateKey: String!
 }

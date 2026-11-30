@@ -149,3 +149,10 @@ mutation UpdateEnvironment($input: UpdateEnvironmentInput!) {
 mutation DeleteEnvironment($id: ID!) {
     deleteEnvironment(id: $id)
 }
+
+mutation SaveServerCredential($input: SaveServerCredentialInput!) {
+    saveServerCredential(input: $input) {
+        id
+        updatedAt
+    }
+}
