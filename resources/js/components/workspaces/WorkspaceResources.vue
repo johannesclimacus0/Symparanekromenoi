@@ -29,6 +29,7 @@ type Row = {
     name: string;
     description?: string | null;
     address?: string;
+    dockerVersion?: string | null;
     connectionCheckStatus?: string | null;
     connectionCheckMessage?: string | null;
     connectionCheckedAt?: string | null;
@@ -319,6 +320,7 @@ onUnmounted(() => controller.abort());
                     <ServerConnectionCheck
                         v-if="section === 'servers'"
                         :server-id="row.id"
+                        :initial-docker-version="row.dockerVersion ?? null"
                         :initial-status="row.connectionCheckStatus ?? null"
                         :initial-message="row.connectionCheckMessage ?? null"
                         :initial-checked-at="row.connectionCheckedAt ?? null"

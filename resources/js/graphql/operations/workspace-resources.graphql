@@ -24,6 +24,7 @@ query BrowseServers($id: ID!, $after: String) {
                 name
                 address
                 description
+                dockerVersion
                 connectionCheckStatus
                 connectionCheckMessage
                 connectionCheckedAt
@@ -172,6 +173,7 @@ mutation CheckServerConnection($id: ID!) {
 query ServerConnectionStatus($id: ID!) {
     server(id: $id) {
         id
+        dockerVersion
         connectionCheckStatus
         connectionCheckMessage
         connectionCheckedAt

@@ -94,7 +94,30 @@ final class CheckServerConnection implements ShouldQueue
             chmod($directory.'/key', 0600);
             $ssh = new Process(['ssh', '-F', '/dev/null', '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile='.$directory.'/known_hosts', '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'ConnectTimeout=5', '-i', $directory.'/key', '-p', (string) $server->ssh_port, '-l', $server->ssh_user, $address, 'true']);
             $ssh->setTimeout(12)->run();
-            $this->finish($ssh->isSuccessful() ? 'succeeded' : 'failed', $ssh->isSuccessful() ? 'SSH connection succeeded.' : 'SSH authentication or connection failed.');
+            if (! $ssh->isSuccessful()) {
+                $this->finish('failed', 'SSH authentication or connection failed.');
+
+                return;
+            }
+
+            $docker = new Process([
+                'ssh', '-F', '/dev/null', '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
+                '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile='.$directory.'/known_hosts',
+                '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'ConnectTimeout=5',
+                '-i', $directory.'/key', '-p', (string) $server->ssh_port, '-l', $server->ssh_user,
+                $address, "docker version --format '{{.Server.Version}}'",
+            ]);
+            try {
+                $docker->setTimeout(12)->run();
+                $version = trim($docker->getOutput());
+                if (! $docker->isSuccessful() || ! preg_match('/^[0-9][0-9A-Za-z.+_-]{0,127}$/', $version)) {
+                    $version = null;
+                }
+            } catch (Throwable $exception) {
+                $version = null;
+            }
+
+            $this->finish('succeeded', 'SSH connection succeeded.', $version);
         } catch (Throwable $exception) {
             $this->finish('failed', 'SSH connection failed.');
         } finally {
@@ -109,10 +132,11 @@ final class CheckServerConnection implements ShouldQueue
         $this->finish('failed', 'Connection check worker failed.');
     }
 
-    private function finish(string $status, string $message): void
+    private function finish(string $status, string $message, ?string $dockerVersion = null): void
     {
         DB::table('servers')->where('id', $this->serverId)->where('connection_check_id', $this->checkId)->whereNull('deleted_at')->update([
             'connection_check_status' => $status,
+            'docker_version' => $dockerVersion,
             'connection_check_message' => $message,
             'connection_checked_at' => now(),
         ]);

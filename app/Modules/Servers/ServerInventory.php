@@ -53,7 +53,7 @@ final class ServerInventory
             $this->authorizedWorkspace($user, $workspace->uuid);
             $server = $this->visible($user)->whereKey($server->getKey())->lockForUpdate()->firstOrFail();
             if (array_intersect(['address', 'ssh_port', 'ssh_user', 'ssh_host_key_fingerprint'], array_keys($input))) {
-                $server->forceFill(['connection_check_id' => null, 'connection_check_status' => null, 'connection_check_message' => null, 'connection_checked_at' => null]);
+                $server->forceFill(['connection_check_id' => null, 'connection_check_status' => null, 'connection_check_message' => null, 'connection_checked_at' => null, 'docker_version' => null]);
             }
             $server->fill($input)->save();
 
@@ -71,7 +71,7 @@ final class ServerInventory
             $server = $this->find($user, $serverUuid) ?? throw (new ModelNotFoundException)->setModel(Server::class);
             $workspace = $this->authorizedWorkspace($user, $server->workspace()->firstOrFail()->uuid);
             $server = $this->visible($user)->whereKey($server->getKey())->lockForUpdate()->firstOrFail();
-            $server->forceFill(['connection_check_id' => null, 'connection_check_status' => null, 'connection_check_message' => null, 'connection_checked_at' => null])->save();
+            $server->forceFill(['connection_check_id' => null, 'connection_check_status' => null, 'connection_check_message' => null, 'connection_checked_at' => null, 'docker_version' => null])->save();
             $credential = ServerCredential::query()->updateOrCreate(
                 ['server_id' => $server->getKey()],
                 ['private_key' => $privateKey],
@@ -101,7 +101,7 @@ final class ServerInventory
             $workspace = $this->authorizedWorkspace($user, $server->workspace()->firstOrFail()->uuid);
             $server = $this->visible($user)->whereKey($server->getKey())->lockForUpdate()->firstOrFail();
             $checkId = (string) Str::uuid7();
-            $server->forceFill(['connection_check_id' => $checkId, 'connection_check_status' => 'queued', 'connection_check_message' => null, 'connection_checked_at' => null])->save();
+            $server->forceFill(['connection_check_id' => $checkId, 'connection_check_status' => 'queued', 'connection_check_message' => null, 'connection_checked_at' => null, 'docker_version' => null])->save();
             AuditEntry::create([
                 'workspace_id' => $workspace->getKey(), 'actor_id' => $user->getKey(),
                 'action' => 'server.connection_check_requested', 'subject_type' => 'server',

@@ -9,11 +9,13 @@ import { normalizeApiError } from '@/http/http';
 
 const props = defineProps<{
     serverId: string;
+    initialDockerVersion: string | null;
     initialStatus: string | null;
     initialMessage: string | null;
     initialCheckedAt: string | null;
 }>();
 const status = ref(props.initialStatus);
+const dockerVersion = ref(props.initialDockerVersion);
 const message = ref(props.initialMessage);
 const checkedAt = ref(props.initialCheckedAt);
 const error = ref('');
@@ -34,6 +36,7 @@ async function poll(): Promise<void> {
             error.value = 'Server is no longer available.';
             return;
         }
+        dockerVersion.value = server.dockerVersion;
         status.value = server.connectionCheckStatus;
         message.value = server.connectionCheckMessage;
         checkedAt.value = server.connectionCheckedAt;
@@ -47,6 +50,7 @@ async function check(): Promise<void> {
     if (busy.value) return;
     busy.value = true;
     error.value = '';
+    dockerVersion.value = null;
     window.clearTimeout(timer);
     try {
         const { checkServerConnection } = await graphql(
@@ -84,6 +88,9 @@ onUnmounted(() => {
             :class="status === 'succeeded' ? 'text-success' : 'text-danger'"
             >{{ message }}</span
         >
+        <span v-if="status === 'succeeded'" class="text-muted">
+            / docker {{ dockerVersion ?? 'unavailable' }}
+        </span>
         <time v-if="checkedAt" class="text-muted">{{ checkedAt }}</time>
         <span v-if="error" class="text-danger">{{ error }}</span>
         <button v-if="error && status === 'queued'" type="button" @click="poll">

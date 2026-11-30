@@ -38,6 +38,7 @@ type Server {
     name: String!
     address: String!
     description: String
+    dockerVersion: String @rename(attribute: "docker_version")
     connectionCheckStatus: String @rename(attribute: "connection_check_status")
     connectionCheckMessage: String @rename(attribute: "connection_check_message")
     connectionCheckedAt: DateTime @rename(attribute: "connection_checked_at")
