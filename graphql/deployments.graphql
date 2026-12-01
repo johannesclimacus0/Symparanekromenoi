@@ -8,6 +8,10 @@ type Deployment {
     requestedBy: User @belongsTo
 
     snapshot: DeploymentSnapshot
+    compose: String @field(resolver: "App\\GraphQL\\Queries\\Deployment\\DeploymentCompose")
+    composeIsStored: Boolean! @method(name: "hasStoredCompose")
+    composeTransferStatus: String @rename(attribute: "compose_transfer_status")
+    composeTransferMessage: String @rename(attribute: "compose_transfer_message")
 
     failureCode: String @rename(attribute: "failure_code")
     failureMessage: String @rename(attribute: "failure_message")
@@ -28,6 +32,14 @@ type DeploymentSnapshot {
     project: DeploymentTargetSnapshot!
     environment: DeploymentTargetSnapshot!
     server: DeploymentTargetSnapshot!
+    containers: [DeploymentContainerSnapshot!]
+}
+
+type DeploymentContainerSnapshot {
+    name: String
+    image: String
+    containerPort: Int @rename(attribute: "container_port")
+    hostPort: Int @rename(attribute: "host_port")
 }
 
 type DeploymentTargetSnapshot {
@@ -49,6 +61,7 @@ input RequestDeploymentDryRunInput {
 }
 
 extend type Mutation {
+    requestComposeTransfer(id: ID! @rules(apply: ["uuid"])): Deployment! @guard @verified
     cancelDeployment(id: ID! @rules(apply: ["uuid"])): Deployment! @guard @verified
     requestDeploymentDryRun(input: RequestDeploymentDryRunInput!): Deployment! @guard
 }

@@ -87,6 +87,10 @@ query BrowseEnvironments($id: ID!, $after: String) {
     }
 }
 
+query ComposePreview($id: ID!) {
+    composePreview(environmentId: $id)
+}
+
 query BrowseInvitations($id: ID!, $after: String) {
     items: workspaceInvitations(id: $id, first: 20, after: $after) {
         edges {
@@ -182,4 +186,8 @@ query ServerConnectionStatus($id: ID!) {
         connectionCheckMessage
         connectionCheckedAt
     }
+}
+
+mutation PrepareServerSshKey($id: ID!) {
+    prepareServerSshKey(id: $id)
 }

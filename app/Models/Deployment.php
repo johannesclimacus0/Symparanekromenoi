@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property DeploymentStatus $status
  * @property array<string, mixed> $snapshot
+ * @property string|null $compose_yaml
  * @property-read Environment|null $environment
  * @property-read Collection<int, DeploymentLogEntry> $logEntries
  * @property-read int|null $log_entries_count
@@ -56,6 +57,11 @@ class Deployment extends Model
             'message' => $message,
             'recorded_at' => now(),
         ]);
+    }
+
+    public function hasStoredCompose(): bool
+    {
+        return $this->compose_yaml !== null;
     }
 
     /** @return BelongsTo<Workspace, $this> */

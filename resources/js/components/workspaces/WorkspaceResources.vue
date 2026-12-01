@@ -12,6 +12,7 @@ import { normalizeApiError } from '@/http/http';
 import * as api from '@/graphql/generated/graphql';
 import DeployResult from '@/modules/deployments/DeployResult.vue';
 import DeploymentHistory from '@/modules/deployments/DeploymentHistory.vue';
+import ComposePreview from '@/modules/workspaces/ComposePreview.vue';
 import ServerConnectionCheck from '@/modules/workspaces/ServerConnectionCheck.vue';
 import ServerCredentialForm from '@/modules/workspaces/ServerCredentialForm.vue';
 import ResourceEditor from '@/modules/workspaces/ResourceEditor.vue';
@@ -56,6 +57,7 @@ const controller = new AbortController();
 const editing = ref<Row | 'new' | null>(null);
 const credentialServer = ref<Row | null>(null);
 const historyEnvironmentId = ref<string | null>(null);
+const previewEnvironmentId = ref<string | null>(null);
 const { processing, failure, run } = useWorkspaceRequest();
 
 const pendingKeys = new Map<string, string>();
@@ -263,6 +265,19 @@ onUnmounted(() => controller.abort());
                             <button
                                 type="button"
                                 @click="
+                                    previewEnvironmentId =
+                                        previewEnvironmentId === row.id ? null : row.id
+                                "
+                            >
+                                {{
+                                    previewEnvironmentId === row.id
+                                        ? 'hide compose'
+                                        : 'preview compose'
+                                }}
+                            </button>
+                            <button
+                                type="button"
+                                @click="
                                     historyEnvironmentId =
                                         historyEnvironmentId === row.id ? null : row.id
                                 "
@@ -305,6 +320,10 @@ onUnmounted(() => controller.abort());
                         class="mx-3 my-2 text-sm"
                         :deployment-id="receipts[row.id].id"
                         :initial-status="receipts[row.id].status"
+                    />
+                    <ComposePreview
+                        v-if="previewEnvironmentId === row.id"
+                        :environment-id="row.id"
                     />
                     <DeploymentHistory
                         v-if="historyEnvironmentId === row.id"

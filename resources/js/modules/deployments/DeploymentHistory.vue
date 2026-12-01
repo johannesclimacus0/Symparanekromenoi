@@ -9,12 +9,14 @@ import {
 import { normalizeApiError } from '@/http/http';
 
 import DeploymentJournal from './DeploymentJournal.vue';
+import DeploymentConfiguration from './DeploymentConfiguration.vue';
 
 const props = defineProps<{ environmentId: string }>();
 
 type DeploymentRow = DeploymentHistoryQuery['deployments']['edges'][number]['node'];
 
 const openDeploymentId = ref<string | null>(null);
+const configurationDeploymentId = ref<string | null>(null);
 const deployments = ref<DeploymentRow[]>([]);
 const after = ref<string | null>(null);
 const hasNextPage = ref(true);
@@ -87,6 +89,16 @@ onUnmounted(() => controller.abort());
                         class="whitespace-nowrap"
                         type="button"
                         @click="
+                            configurationDeploymentId =
+                                configurationDeploymentId === deployment.id ? null : deployment.id
+                        "
+                    >
+                        {{ configurationDeploymentId === deployment.id ? 'hide config' : 'config' }}
+                    </button>
+                    <button
+                        class="whitespace-nowrap"
+                        type="button"
+                        @click="
                             openDeploymentId =
                                 openDeploymentId === deployment.id ? null : deployment.id
                         "
@@ -96,6 +108,11 @@ onUnmounted(() => controller.abort());
                 </div>
                 <DeploymentJournal
                     v-if="openDeploymentId === deployment.id"
+                    :deployment-id="deployment.id"
+                    class="col-span-full min-w-0"
+                />
+                <DeploymentConfiguration
+                    v-if="configurationDeploymentId === deployment.id"
                     :deployment-id="deployment.id"
                     class="col-span-full min-w-0"
                 />

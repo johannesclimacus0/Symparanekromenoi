@@ -1,4 +1,7 @@
 extend type Query {
+    composePreview(environmentId: ID!): String
+        @guard
+        @field(resolver: "App\\GraphQL\\Queries\\Environment\\ComposePreview")
     environment(id: ID!): Environment
         @guard
         @field(resolver: "App\\GraphQL\\Queries\\Environment\\Environment")
