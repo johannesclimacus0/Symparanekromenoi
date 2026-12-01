@@ -4,6 +4,7 @@ import { graphql } from '@/graphql/client';
 import {
     DeploymentConfigurationDocument,
     DeploymentComposeDocument,
+    RequestComposeTransferDocument,
     type DeploymentConfigurationQuery,
 } from '@/graphql/generated/graphql';
 import { normalizeApiError } from '@/http/http';
@@ -18,6 +19,58 @@ const compose = ref<string | null>(null);
 const composeIsStored = ref(false);
 const composeError = ref('');
 const composeLoading = ref(false);
+const transferStatus = ref<string | null>(null);
+const transferMessage = ref<string | null>(null);
+const transferBusy = ref(false);
+const canTransfer = ref(false);
+let pollTimer: ReturnType<typeof setTimeout> | undefined;
+
+function schedulePoll(): void {
+    if (transferStatus.value === 'queued' || transferStatus.value === 'running') {
+        pollTimer = setTimeout(() => {
+            void loadConfiguration();
+        }, 2000);
+    }
+}
+
+async function loadConfiguration(): Promise<void> {
+    try {
+        const result = await graphql(
+            DeploymentConfigurationDocument,
+            { id: props.deploymentId },
+            { signal: controller.signal },
+        );
+        const deployment = result.deployment;
+        containers.value = deployment?.snapshot?.containers ?? null;
+        canTransfer.value = deployment?.status === 'Succeeded' && !!deployment?.composeIsStored;
+        transferStatus.value = deployment?.composeTransferStatus ?? null;
+        transferMessage.value = deployment?.composeTransferMessage ?? null;
+        schedulePoll();
+    } catch (reason) {
+        if (!controller.signal.aborted) error.value = normalizeApiError(reason).message;
+    } finally {
+        loading.value = false;
+    }
+}
+
+async function requestTransfer(): Promise<void> {
+    transferBusy.value = true;
+    error.value = '';
+    try {
+        const result = await graphql(
+            RequestComposeTransferDocument,
+            { id: props.deploymentId },
+            { csrf: true, signal: controller.signal },
+        );
+        transferStatus.value = result.requestComposeTransfer.composeTransferStatus ?? null;
+        transferMessage.value = result.requestComposeTransfer.composeTransferMessage ?? null;
+        schedulePoll();
+    } catch (reason) {
+        if (!controller.signal.aborted) error.value = normalizeApiError(reason).message;
+    } finally {
+        transferBusy.value = false;
+    }
+}
 
 async function loadCompose(): Promise<void> {
     if (compose.value !== null) {
@@ -45,22 +98,12 @@ async function loadCompose(): Promise<void> {
     }
 }
 
-onMounted(async () => {
-    try {
-        const result = await graphql(
-            DeploymentConfigurationDocument,
-            { id: props.deploymentId },
-            { signal: controller.signal },
-        );
-        containers.value = result.deployment?.snapshot?.containers ?? null;
-    } catch (reason) {
-        if (!controller.signal.aborted) error.value = normalizeApiError(reason).message;
-    } finally {
-        loading.value = false;
-    }
-});
+onMounted(loadConfiguration);
 
-onUnmounted(() => controller.abort());
+onUnmounted(() => {
+    controller.abort();
+    clearTimeout(pollTimer);
+});
 </script>
 
 <template>
@@ -95,5 +138,24 @@ onUnmounted(() => controller.abort());
         <pre v-if="compose" class="bg-panel mt-2 overflow-x-auto p-3 text-xs leading-5">{{
             compose
         }}</pre>
+        <div v-if="canTransfer" class="mt-3">
+            <button
+                type="button"
+                :disabled="
+                    transferBusy || transferStatus === 'queued' || transferStatus === 'running'
+                "
+                @click="requestTransfer"
+            >
+                send compose to server
+            </button>
+            <p v-if="transferStatus" class="text-muted mt-1">transfer: {{ transferStatus }}</p>
+            <p
+                v-if="transferMessage"
+                class="mt-1"
+                :class="transferStatus === 'failed' ? 'text-danger' : 'text-muted'"
+            >
+                {{ transferMessage }}
+            </p>
+        </div>
     </div>
 </template>

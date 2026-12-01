@@ -10,6 +10,8 @@ type Deployment {
     snapshot: DeploymentSnapshot
     compose: String @field(resolver: "App\\GraphQL\\Queries\\Deployment\\DeploymentCompose")
     composeIsStored: Boolean! @method(name: "hasStoredCompose")
+    composeTransferStatus: String @rename(attribute: "compose_transfer_status")
+    composeTransferMessage: String @rename(attribute: "compose_transfer_message")
 
     failureCode: String @rename(attribute: "failure_code")
     failureMessage: String @rename(attribute: "failure_message")
@@ -59,6 +61,7 @@ input RequestDeploymentDryRunInput {
 }
 
 extend type Mutation {
+    requestComposeTransfer(id: ID! @rules(apply: ["uuid"])): Deployment! @guard @verified
     cancelDeployment(id: ID! @rules(apply: ["uuid"])): Deployment! @guard @verified
     requestDeploymentDryRun(input: RequestDeploymentDryRunInput!): Deployment! @guard
 }

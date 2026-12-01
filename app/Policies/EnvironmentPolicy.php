@@ -44,4 +44,9 @@ class EnvironmentPolicy
                     WorkspaceRole::Developer->value,
                 ])->exists();
     }
+
+    public function transferCompose(User $user, Environment $environment): bool
+    {
+        return $this->requestDeploymentDryRun($user, $environment);
+    }
 }

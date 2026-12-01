@@ -59,6 +59,10 @@ query DeploymentJournal($id: ID!, $after: String) {
 
 query DeploymentConfiguration($id: ID!) {
     deployment(id: $id) {
+        status
+        composeIsStored
+        composeTransferStatus
+        composeTransferMessage
         snapshot {
             containers {
                 name
@@ -67,6 +71,13 @@ query DeploymentConfiguration($id: ID!) {
                 hostPort
             }
         }
+    }
+}
+
+mutation RequestComposeTransfer($id: ID!) {
+    requestComposeTransfer(id: $id) {
+        composeTransferStatus
+        composeTransferMessage
     }
 }
 
