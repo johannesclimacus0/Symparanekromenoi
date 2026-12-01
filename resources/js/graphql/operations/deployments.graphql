@@ -57,10 +57,30 @@ query DeploymentJournal($id: ID!, $after: String) {
     }
 }
 
+query DeploymentConfiguration($id: ID!) {
+    deployment(id: $id) {
+        snapshot {
+            containers {
+                name
+                image
+                containerPort
+                hostPort
+            }
+        }
+    }
+}
+
 mutation CancelDeployment($id: ID!) {
     cancelDeployment(id: $id) {
         id
         status
         finishedAt
+    }
+}
+
+query DeploymentCompose($id: ID!) {
+    deployment(id: $id) {
+        compose
+        composeIsStored
     }
 }

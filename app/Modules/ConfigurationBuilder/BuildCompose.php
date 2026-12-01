@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 final class BuildCompose
 {
-    /** @param list<array{id: string, name: string, image: string|null, container_port: int|null, host_port: int|null}> $containers */
+    /** @param list<array{name: string, image: string|null, container_port: int|null, host_port: int|null}> $containers */
     public function handle(array $containers): string
     {
         Validator::make(['containers' => $containers], [
