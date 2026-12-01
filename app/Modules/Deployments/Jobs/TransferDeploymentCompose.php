@@ -6,6 +6,7 @@ namespace App\Modules\Deployments\Jobs;
 
 use App\Models\Deployment;
 use App\Models\User;
+use App\Modules\Servers\Remote\RemoteTransferException;
 use App\Modules\Servers\Remote\TransferCompose;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -60,6 +61,8 @@ final class TransferDeploymentCompose implements ShouldQueue
 
             $transfer->handle($server, $workspace->uuid, $deployment->uuid, $deployment->compose_yaml);
             $this->finish('succeeded', 'Compose file transferred.');
+        } catch (RemoteTransferException $exception) {
+            $this->finish('failed', $exception->getMessage());
         } catch (Throwable $exception) {
             $this->finish('failed', 'Compose transfer failed. Check the SSH connection and server permissions.');
         }

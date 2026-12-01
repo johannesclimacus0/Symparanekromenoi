@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\Process\Process;
 
 final class ServerInventory
 {
@@ -58,6 +60,55 @@ final class ServerInventory
             $server->fill($input)->save();
 
             return $server;
+        });
+    }
+
+    public function prepareSshKey(User $user, string $serverUuid): string
+    {
+        if (! $user->hasVerifiedEmail()) {
+            throw new AuthorizationException;
+        }
+
+        return DB::transaction(function () use ($user, $serverUuid): string {
+            $server = $this->find($user, $serverUuid) ?? throw (new ModelNotFoundException)->setModel(Server::class);
+            $this->authorizedWorkspace($user, $server->workspace()->firstOrFail()->uuid);
+            $server = $this->visible($user)->whereKey($server->getKey())->lockForUpdate()->firstOrFail();
+            $credential = ServerCredential::query()->where('server_id', $server->getKey())->first();
+            $directory = sys_get_temp_dir().'/symparanekromenoi-key-'.bin2hex(random_bytes(16));
+            if (! mkdir($directory, 0700)) {
+                throw ValidationException::withMessages(['id' => 'Could not prepare SSH key.']);
+            }
+
+            $keyFile = $directory.'/key';
+            try {
+                if ($credential === null) {
+                    $process = new Process(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', 'symparanekromenoi', '-f', $keyFile]);
+                    if ($process->setTimeout(5)->run() !== 0) {
+                        throw ValidationException::withMessages(['id' => 'Could not generate SSH key.']);
+                    }
+                } elseif (file_put_contents($keyFile, rtrim($credential->private_key)."\n") === false || ! chmod($keyFile, 0600)) {
+                    throw ValidationException::withMessages(['id' => 'Could not prepare SSH key.']);
+                }
+
+                $process = new Process(['ssh-keygen', '-y', '-P', '', '-f', $keyFile]);
+                if ($process->setTimeout(5)->run() !== 0 || trim($process->getOutput()) === '') {
+                    throw ValidationException::withMessages(['id' => 'Could not read the public key. Verify that the imported private key is valid and has no passphrase.']);
+                }
+
+                if ($credential === null) {
+                    $privateKey = file_get_contents($keyFile);
+                    if ($privateKey === false || $privateKey === '') {
+                        throw ValidationException::withMessages(['id' => 'Could not read the generated SSH key.']);
+                    }
+                    $this->saveCredential($user, $serverUuid, $privateKey);
+                }
+
+                return trim($process->getOutput());
+            } finally {
+                @unlink($keyFile);
+                @unlink($keyFile.'.pub');
+                @rmdir($directory);
+            }
         });
     }
 

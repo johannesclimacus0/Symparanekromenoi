@@ -62,7 +62,7 @@ final class CheckServerConnection implements ShouldQueue
             return;
         }
 
-        $directory = sys_get_temp_dir().'/deploynya-ssh-'.bin2hex(random_bytes(16));
+        $directory = sys_get_temp_dir().'/Symparanekromenoi-ssh-'.bin2hex(random_bytes(16));
         if (! mkdir($directory, 0700)) {
             $this->finish('failed', 'Could not prepare SSH connection.');
 
@@ -72,6 +72,11 @@ final class CheckServerConnection implements ShouldQueue
         try {
             $scan = new Process(['ssh-keyscan', '-T', '5', '-p', (string) $server->ssh_port, $address]);
             $scan->setTimeout(8)->run();
+            if (trim($scan->getOutput()) === '') {
+                $this->finish('failed', 'Could not reach the SSH server. Check the address, port, and firewall.');
+
+                return;
+            }
             $knownHosts = '';
             foreach (explode("\n", $scan->getOutput()) as $line) {
                 $parts = preg_split('/\\s+/', trim($line));

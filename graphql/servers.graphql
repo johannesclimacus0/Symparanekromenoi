@@ -11,6 +11,10 @@ extend type Query {
 }
 
 extend type Mutation {
+    prepareServerSshKey(id: ID! @rules(apply: ["uuid"])): String!
+        @guard
+        @verified
+        @field(resolver: "App\\GraphQL\\Mutations\\Server\\PrepareServerSshKey")
     checkServerConnection(id: ID!): Server!
         @guard
         @verified

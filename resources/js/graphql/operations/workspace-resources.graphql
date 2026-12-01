@@ -187,3 +187,7 @@ query ServerConnectionStatus($id: ID!) {
         connectionCheckedAt
     }
 }
+
+mutation PrepareServerSshKey($id: ID!) {
+    prepareServerSshKey(id: $id)
+}
